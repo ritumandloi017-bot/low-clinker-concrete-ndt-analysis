@@ -97,4 +97,128 @@ Separate datasets are constructed according to the variables required by each mo
 - **M1:** Requires valid rebound hammer readings and compressive strength.
 - **M3:** Requires valid rebound hammer readings, compressive strength and split tensile strength.
 - **M4:** Requires compressive strength and split tensile strength. Rebound hammer readings are not required because they are not used as predictors.
-- **M3 – 28-day:** Uses the M3 dataset restricted to observations with a curing
+- **M3 – 28-day:** Uses the M3 dataset restricted to observations with a curing age of 28 days.
+
+This model-specific filtering avoids unnecessarily excluding observations from models that do not use rebound hammer readings.
+
+## Validation Methodology
+
+Five-fold `GroupKFold` cross-validation is used, with `Mix_ID` as the grouping variable.
+
+This prevents observations belonging to the same concrete mixture from appearing in both training and validation sets within a fold.
+
+Grouping is particularly relevant because individual mixture designs have measurements at multiple curing ages.
+
+Categorical SCM variables (`SCM_1_Type` and `SCM_2_Type`) are one-hot encoded using `OneHotEncoder` inside a scikit-learn `Pipeline` and `ColumnTransformer`.
+
+Categorical encoding is fitted separately within each training fold.
+
+All reported cross-validation metrics are calculated from pooled out-of-fold predictions for held-out groups.
+
+## Model Specification
+
+### M1 — Rebound Hammer Only
+
+**Target:** Compressive strength (MPa).
+
+**Predictor:**
+
+- Screened rebound hammer index.
+
+**Purpose:** To evaluate the predictive relationship between rebound hammer readings and measured compressive strength.
+
+### M3 — Combined Strength and Mixture Model
+
+**Target:** Compressive strength (MPa).
+
+**Predictors:**
+
+- Screened rebound hammer index.
+- Measured split tensile strength.
+- SCM type indicators.
+- Available numerical mixture and experimental variables.
+
+**Purpose:** To evaluate compressive strength prediction using combined non-destructive, mechanical-property and mixture information.
+
+This is not a rebound-hammer-only model. Split tensile strength is obtained through a destructive mechanical test.
+
+### M3 — 28-Day Subset
+
+This is the M3 model evaluated using only observations with a curing age of 28 days.
+
+The predictor and target definitions remain the same as the full M3 model.
+
+### M4 — Split Tensile Strength Model
+
+**Target:** Split tensile strength (MPa).
+
+**Predictors:**
+
+- Measured compressive strength.
+- SCM type indicators.
+- Available numerical mixture and experimental variables.
+
+**Purpose:** To examine the relationship between compressive and split tensile strength in the experimental dataset.
+
+M4 does not use rebound hammer readings as a predictor. Its performance must not be interpreted as evidence of standalone non-destructive split tensile strength prediction.
+
+## Model Evaluation Results
+
+The following results were reproduced locally on 30 November 2026 using the development analysis script and the corresponding experimental dataset.
+
+| Model | Records | Unique mixes | Group CV R² | RMSE (MPa) | MAE (MPa) |
+|---|---:|---:|---:|---:|---:|
+| M1 – Rebound hammer only | 359 | 183 | 0.015 | 3.252 | 2.609 |
+| M3 – Combined model | 359 | 183 | 0.548 | 2.204 | 1.697 |
+| M3 – 28-day only | 180 | 180 | 0.309 | 2.286 | 1.758 |
+| M4 – Split tensile model | 366 | 183 | 0.967 | 0.363 | 0.281 |
+
+## Interpretation of Results
+
+**M1:** The low R² indicates that rebound hammer index alone has limited predictive performance for compressive strength in this dataset.
+
+**M3:** The combined model shows improved predictive performance, but it uses measured split tensile strength as an input. It should not be described as a standalone NDT model.
+
+**M3 – 28-day:** Performance differs from the full M3 dataset, indicating that results should be interpreted in the context of curing age and available observations.
+
+**M4:** The high R² reflects the relationship between measured compressive strength, mixture characteristics and split tensile strength in this dataset. It does not establish independent or standalone NDT prediction capability.
+
+These results represent group-aware cross-validation within the experimental dataset. They do not constitute external validation on an independent dataset.
+
+## Generated Outputs
+
+Running the analysis script generates:
+
+- `model_evaluation_results.csv` — model evaluation metrics.
+- `figures/thesis_python_analysis.png` — diagnostic scatter plots.
+
+The generated files can be reproduced from the supplied dataset, analysis script and listed dependencies.
+
+## Limitations
+
+- The analysis is based on one experimental dataset and its specific mixture designs.
+- Cross-validation performance does not establish generalisation to unrelated concrete mixtures or other laboratories.
+- M1 evaluates rebound hammer index as the sole predictor; its performance should not be generalised beyond this dataset.
+- M3 uses destructive split tensile strength as an input and is therefore not a standalone NDT prediction model.
+- M4 uses measured compressive strength as an input and is not a standalone NDT prediction model.
+- Further validation using independent datasets and experimental programmes is necessary.
+- The reported results should be interpreted within the scope of the available experimental observations and selected predictors.
+
+## Reproducibility
+
+The analysis was executed locally on 30 November 2026 using the development version of the script and the corresponding experimental dataset.
+
+The reported metrics are development-stage results for v1.2.1; they are not results from the previously published v1.2.0 release.
+
+The script uses fixed analysis procedures and group-aware cross-validation to support reproducibility.
+
+## License
+
+- **Source code:** MIT License.
+- **Dataset and documentation:** Creative Commons Attribution 4.0 International (CC BY 4.0), subject to the terms in the repository's license documentation.
+
+## Author
+
+**Ritu Mandloi (Tomar)**
+
+Civil and Structural Engineer | Structural Engineering | Concrete Materials and NDT Analysis
