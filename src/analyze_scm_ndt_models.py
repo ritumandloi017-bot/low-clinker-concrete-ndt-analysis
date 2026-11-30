@@ -1,7 +1,10 @@
+
 from pathlib import Path
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+
 from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
@@ -10,8 +13,11 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 
 
-DATA_PATH = Path("data/MTech_Thesis_Concrete_Master_Dataset.csv")
-FIGURE_PATH = Path("figures/thesis_python_analysis.png")
+ROOT = Path(__file__).resolve().parents[1]
+
+DATA_PATH = ROOT / "data" / "MTech_Thesis_Concrete_Master_Dataset.csv"
+FIGURE_PATH = ROOT / "figures" / "thesis_python_analysis.png"
+RESULTS_PATH = ROOT / "model_evaluation_results.csv"
 
 
 def validate_dataset(df: pd.DataFrame) -> None:
@@ -24,9 +30,17 @@ def validate_dataset(df: pd.DataFrame) -> None:
         "SCM_1_Type",
         "SCM_2_Type",
     ]
+
     missing = [col for col in required_cols if col not in df.columns]
+
     if missing:
         raise ValueError(f"Missing required columns: {missing}")
+
+    if df["Mix_ID"].isna().any():
+        raise ValueError("Mix_ID contains missing values.")
+
+    if df["Mix_ID"].nunique() < 2:
+        raise ValueError("At least two unique Mix_ID groups are required.")
 
 
 def evaluate_group_cv(
@@ -36,48 +50,90 @@ def evaluate_group_cv(
     target_col: str,
     n_splits: int = 5,
 ) -> dict[str, float]:
+
+    if df.empty:
+        raise ValueError(
+            f"No records available for model predicting {target_col}."
+        )
+
+    if df["Mix_ID"].nunique() < 2:
+        raise ValueError(
+            f"At least two unique Mix_ID groups are required for {target_col}."
+        )
+
     n_groups = df["Mix_ID"].nunique()
     splits = min(n_splits, n_groups)
+
     gkf = GroupKFold(n_splits=splits)
 
     X = df[feature_cols].copy()
     y = df[target_col].to_numpy(dtype=float)
     groups = df["Mix_ID"].to_numpy()
-    oof_preds = np.full(shape=len(df), fill_value=np.nan, dtype=float)
+
+    oof_preds = np.full(
+        shape=len(df),
+        fill_value=np.nan,
+        dtype=float,
+    )
 
     num_cols = [c for c in feature_cols if c not in cat_cols]
+
     transformers = []
+
     if num_cols:
-        transformers.append(("num", "passthrough", num_cols))
-    if cat_cols:
         transformers.append(
-            ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), cat_cols)
+            ("num", "passthrough", num_cols)
         )
 
-    preprocessor = ColumnTransformer(transformers=transformers, remainder="drop")
+    if cat_cols:
+        transformers.append(
+            (
+                "cat",
+                OneHotEncoder(
+                    handle_unknown="ignore",
+                    sparse_output=False,
+                ),
+                cat_cols,
+            )
+        )
+
+    preprocessor = ColumnTransformer(
+        transformers=transformers,
+        remainder="drop",
+    )
 
     for train_idx, val_idx in gkf.split(X, y, groups=groups):
+
         model = Pipeline(
             steps=[
                 ("preprocess", preprocessor),
                 ("regressor", LinearRegression()),
             ]
         )
-        model.fit(X.iloc[train_idx], y[train_idx])
-        oof_preds[val_idx] = model.predict(X.iloc[val_idx])
 
-    full_model = Pipeline(
-        steps=[
-            ("preprocess", preprocessor),
-            ("regressor", LinearRegression()),
-        ]
+        model.fit(
+            X.iloc[train_idx],
+            y[train_idx],
+        )
+
+        oof_preds[val_idx] = model.predict(
+            X.iloc[val_idx]
+        )
+
+    rmse = float(
+        np.sqrt(
+            mean_squared_error(y, oof_preds)
+        )
     )
-    full_model.fit(X, y)
-    _ = full_model  # Retained as separate full-sample reference model, not used for CV scoring
 
-    rmse = float(np.sqrt(mean_squared_error(y, oof_preds)))
-    mae = float(mean_absolute_error(y, oof_preds))
-    cv_r2 = float(r2_score(y, oof_preds))
+    mae = float(
+        mean_absolute_error(y, oof_preds)
+    )
+
+    cv_r2 = float(
+        r2_score(y, oof_preds)
+    )
+
     return {
         "n": int(len(df)),
         "groups": int(n_groups),
@@ -88,24 +144,64 @@ def evaluate_group_cv(
 
 
 def main() -> None:
+
     raw_df = pd.read_csv(DATA_PATH)
+
     validate_dataset(raw_df)
 
     df = raw_df.copy()
-    df["Rebound_Hammer_Clean"] = df["Rebound_Hammer_Value"].where(
-        df["Rebound_Hammer_Value"] >= 10, np.nan
-    )
-    df["SCM_1_Type"] = df["SCM_1_Type"].fillna("None").astype(str)
-    df["SCM_2_Type"] = df["SCM_2_Type"].fillna("None").astype(str)
 
+    # Screen implausibly low rebound hammer readings.
+    df["Rebound_Hammer_Clean"] = df[
+        "Rebound_Hammer_Value"
+    ].where(
+        df["Rebound_Hammer_Value"] >= 10,
+        np.nan,
+    )
+
+    # Treat missing SCM categories as no SCM entry.
+    df["SCM_1_Type"] = (
+        df["SCM_1_Type"]
+        .fillna("None")
+        .astype(str)
+    )
+
+    df["SCM_2_Type"] = (
+        df["SCM_2_Type"]
+        .fillna("None")
+        .astype(str)
+    )
+
+    # Identify numerical mix-design variables.
     numeric_candidates = [
         c
         for c in df.select_dtypes(include=[np.number]).columns
-        if c not in {"Compressive_Strength_MPa", "Split_Tensile_Strength_MPa", "Rebound_Hammer_Value"}
+        if c not in {
+            "Compressive_Strength_MPa",
+            "Split_Tensile_Strength_MPa",
+            "Rebound_Hammer_Value",
+        }
     ]
-    mix_num_cols = [c for c in numeric_candidates if c != "Rebound_Hammer_Clean"]
 
-    model_df = df.dropna(
+    mix_num_cols = [
+        c
+        for c in numeric_candidates
+        if c != "Rebound_Hammer_Clean"
+    ]
+
+    # M1: Rebound hammer only.
+    # Requires valid rebound hammer and compressive strength.
+    m1_df = df.dropna(
+        subset=[
+            "Rebound_Hammer_Clean",
+            "Compressive_Strength_MPa",
+        ]
+    ).copy()
+
+    # M3: Combined model.
+    # Requires valid rebound hammer, compressive strength,
+    # and split tensile strength.
+    m3_df = df.dropna(
         subset=[
             "Rebound_Hammer_Clean",
             "Compressive_Strength_MPa",
@@ -113,70 +209,209 @@ def main() -> None:
         ]
     ).copy()
 
+    # M4: Split tensile strength model.
+    # Rebound hammer readings are not predictors.
+    m4_df = df.dropna(
+        subset=[
+            "Compressive_Strength_MPa",
+            "Split_Tensile_Strength_MPa",
+        ]
+    ).copy()
+
+    # M1: Rebound hammer only -> compressive strength.
     m1_res = evaluate_group_cv(
-        model_df,
-        feature_cols=["Rebound_Hammer_Clean"],
+        m1_df,
+        feature_cols=[
+            "Rebound_Hammer_Clean",
+        ],
         cat_cols=[],
         target_col="Compressive_Strength_MPa",
     )
+
+    # M3: Rebound hammer + split tensile strength
+    # + SCM categories + mix-design variables
+    # -> compressive strength.
     m3_res = evaluate_group_cv(
-        model_df,
-        feature_cols=["Rebound_Hammer_Clean", "Split_Tensile_Strength_MPa", "SCM_1_Type", "SCM_2_Type"] + mix_num_cols,
-        cat_cols=["SCM_1_Type", "SCM_2_Type"],
+        m3_df,
+        feature_cols=[
+            "Rebound_Hammer_Clean",
+            "Split_Tensile_Strength_MPa",
+            "SCM_1_Type",
+            "SCM_2_Type",
+        ] + mix_num_cols,
+        cat_cols=[
+            "SCM_1_Type",
+            "SCM_2_Type",
+        ],
         target_col="Compressive_Strength_MPa",
     )
+
+    # M4: Compressive strength + SCM categories
+    # + mix-design variables -> split tensile strength.
     m4_res = evaluate_group_cv(
-        model_df,
-        feature_cols=["Compressive_Strength_MPa", "SCM_1_Type", "SCM_2_Type"] + mix_num_cols,
-        cat_cols=["SCM_1_Type", "SCM_2_Type"],
+        m4_df,
+        feature_cols=[
+            "Compressive_Strength_MPa",
+            "SCM_1_Type",
+            "SCM_2_Type",
+        ] + mix_num_cols,
+        cat_cols=[
+            "SCM_1_Type",
+            "SCM_2_Type",
+        ],
         target_col="Split_Tensile_Strength_MPa",
     )
 
-    df_28 = model_df[model_df["Curing_Age_Days"] == 28].copy()
+    # M3 restricted to 28-day curing records.
+    df_28 = m3_df[
+        m3_df["Curing_Age_Days"] == 28
+    ].copy()
+
     m3_28_res = evaluate_group_cv(
         df_28,
-        feature_cols=["Rebound_Hammer_Clean", "Split_Tensile_Strength_MPa", "SCM_1_Type", "SCM_2_Type"] + mix_num_cols,
-        cat_cols=["SCM_1_Type", "SCM_2_Type"],
+        feature_cols=[
+            "Rebound_Hammer_Clean",
+            "Split_Tensile_Strength_MPa",
+            "SCM_1_Type",
+            "SCM_2_Type",
+        ] + mix_num_cols,
+        cat_cols=[
+            "SCM_1_Type",
+            "SCM_2_Type",
+        ],
         target_col="Compressive_Strength_MPa",
     )
 
-    print(f"Raw records: {len(raw_df)} | Screened modeling records: {len(model_df)} across {model_df['Mix_ID'].nunique()} mixes")
-    for label, res in [
-        ("M1 - Calibrated RHT", m1_res),
+    # Display dataset counts.
+    print(f"Raw records: {len(raw_df)}")
+
+    print(
+        f"M1 records: {len(m1_df)} "
+        f"across {m1_df['Mix_ID'].nunique()} mixes"
+    )
+
+    print(
+        f"M3 records: {len(m3_df)} "
+        f"across {m3_df['Mix_ID'].nunique()} mixes"
+    )
+
+    print(
+        f"M3 28-day records: {len(df_28)} "
+        f"across {df_28['Mix_ID'].nunique()} mixes"
+    )
+
+    print(
+        f"M4 records: {len(m4_df)} "
+        f"across {m4_df['Mix_ID'].nunique()} mixes"
+    )
+
+    # Collect model evaluation results.
+    results = [
+        ("M1 - Rebound hammer only", m1_res),
         ("M3 - Combined model", m3_res),
-        ("M4 - Split tensile", m4_res),
         ("M3 - 28-day only", m3_28_res),
-    ]:
+        ("M4 - Split tensile model", m4_res),
+    ]
+
+    results_rows = []
+
+    print("\nModel evaluation results:")
+
+    for label, res in results:
+
         print(
-            f"{label}: n={res['n']} ({res['groups']} mixes) | "
-            f"CV R2={res['cv_r2']:.3f} | RMSE={res['rmse']:.3f} MPa | MAE={res['mae']:.3f} MPa"
+            f"{label}: "
+            f"n={res['n']} "
+            f"({res['groups']} mixes) | "
+            f"CV R2={res['cv_r2']:.3f} | "
+            f"RMSE={res['rmse']:.3f} MPa | "
+            f"MAE={res['mae']:.3f} MPa"
         )
 
-    FIGURE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.5))
+        results_rows.append(
+            {
+                "Model": label,
+                "Records": res["n"],
+                "Unique_Mixes": res["groups"],
+                "Group_CV_R2": res["cv_r2"],
+                "RMSE_MPa": res["rmse"],
+                "MAE_MPa": res["mae"],
+            }
+        )
+
+    results_df = pd.DataFrame(results_rows)
+
+    results_df.to_csv(
+        RESULTS_PATH,
+        index=False,
+    )
+
+    print(
+        f"\nModel evaluation results saved to: {RESULTS_PATH}"
+    )
+
+    # Generate figures.
+    FIGURE_PATH.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    fig, axes = plt.subplots(
+        1,
+        2,
+        figsize=(11, 4.5),
+    )
+
     axes[0].scatter(
-        model_df["Rebound_Hammer_Clean"],
-        model_df["Compressive_Strength_MPa"],
+        m1_df["Rebound_Hammer_Clean"],
+        m1_df["Compressive_Strength_MPa"],
         alpha=0.65,
         edgecolor="none",
     )
-    axes[0].set_title("Rebound Hammer Index vs. Compressive Strength")
-    axes[0].set_xlabel("Screened Rebound Hammer Index")
-    axes[0].set_ylabel("Compressive Strength (MPa)")
+
+    axes[0].set_title(
+        "Rebound Hammer Index vs. Compressive Strength"
+    )
+
+    axes[0].set_xlabel(
+        "Screened Rebound Hammer Index"
+    )
+
+    axes[0].set_ylabel(
+        "Compressive Strength (MPa)"
+    )
 
     axes[1].scatter(
-        model_df["Compressive_Strength_MPa"],
-        model_df["Split_Tensile_Strength_MPa"],
+        m4_df["Compressive_Strength_MPa"],
+        m4_df["Split_Tensile_Strength_MPa"],
         alpha=0.65,
         edgecolor="none",
     )
-    axes[1].set_title("Compressive vs. Split Tensile Strength")
-    axes[1].set_xlabel("Compressive Strength (MPa)")
-    axes[1].set_ylabel("Split Tensile Strength (MPa)")
+
+    axes[1].set_title(
+        "Compressive vs. Split Tensile Strength"
+    )
+
+    axes[1].set_xlabel(
+        "Compressive Strength (MPa)"
+    )
+
+    axes[1].set_ylabel(
+        "Split Tensile Strength (MPa)"
+    )
 
     fig.tight_layout()
-    fig.savefig(FIGURE_PATH, dpi=200)
+
+    fig.savefig(
+        FIGURE_PATH,
+        dpi=200,
+    )
+
     plt.close(fig)
+
+    print(
+        f"Figure saved to: {FIGURE_PATH}"
+    )
 
 
 if __name__ == "__main__":
