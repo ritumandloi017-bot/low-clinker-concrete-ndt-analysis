@@ -1,7 +1,8 @@
+
 # Low-Clinker Binary and Ternary SCM Concrete: Experimental Dataset and Group-Validated NDT Analysis
 
-**Development version:** v1.2.1  
-**Previous release:** v1.2.0
+**Current development:** `v1.2.1` (in progress on `main`)  
+**Previous published release:** `v1.2.0`
 
 A reproducible Python workflow for exploratory analysis and group-aware statistical modelling of experimental binary and ternary supplementary cementitious material (SCM) concrete data. The project evaluates compressive strength, split tensile strength, and rebound hammer index relationships.
 
@@ -57,7 +58,7 @@ Recorded variables include:
 
 Rebound hammer readings below 10 are treated as implausible and replaced with missing values for modelling. The original mechanical strength measurements are retained.
 
-The current dataset is expected to yield 359 modelling records after screening. The 28-day subset is expected to contain 180 records. These counts should be checked against the exact dataset used for each release.
+The current dataset is expected to yield 359 records after rebound hammer screening. The 28-day subset is expected to contain 180 records. These counts must be verified against the exact dataset and model-specific filtering rules used for each release.
 
 Rebound hammer readings are dimensionless index values. They are not strength measurements in MPa.
 
@@ -70,6 +71,15 @@ This prevents observations belonging to the same concrete mixture from appearing
 Categorical SCM variables (`SCM_1_Type` and `SCM_2_Type`) are one-hot encoded using `OneHotEncoder` inside a scikit-learn `Pipeline` and `ColumnTransformer`. Consequently, categorical preprocessing is fitted separately within each training fold.
 
 All reported cross-validation metrics are calculated from out-of-fold predictions for held-out groups.
+
+### Model Data Filtering
+
+Model-specific datasets should include only observations with valid values for the variables required by each model.
+
+- M1 and M3 require valid screened rebound hammer readings because they use rebound hammer as a predictor.
+- M4 does not use rebound hammer readings. Its dataset should therefore be filtered using its own required target, predictor, grouping, and mixture variables, rather than excluding observations solely because their rebound hammer readings are missing.
+
+The separate M4 filtering correction is planned for `v1.2.1` and will be verified against the updated analysis script before release.
 
 ## Model Specification
 
@@ -111,7 +121,7 @@ The models are evaluated using:
 
 Metrics are calculated against measured strength values in MPa. Rebound hammer index values are never directly subtracted from strength measurements.
 
-Verified numerical results will be reported after reproducing the exact tagged release in a clean environment.
+Verified numerical results (`R²`, `RMSE`, `MAE`, and model-specific sample counts) will be reported after reproducing the analysis from the final tagged release. No unverified performance values are reported in this development version.
 
 ## Limitations
 
@@ -127,7 +137,20 @@ Verified numerical results will be reported after reproducing the exact tagged r
 
 For reproducible results, use the tagged release and its corresponding dataset and source files.
 
-Record the Python version, installed dependency versions, dataset record counts, number of unique mixture groups, and cross-validation metrics when reproducing a release.
+Record the following when reproducing a release:
+
+- Python version.
+- Installed dependency versions.
+- Dataset record counts.
+- Number of unique mixture groups.
+- Model-specific sample counts.
+- Cross-validation metrics.
+
+The diagnostic figure is regenerated at:
+
+`figures/thesis_python_analysis.png`
+
+Numerical results will be added only after they have been reproduced and verified against the corresponding tagged release.
 
 ## Licensing
 
@@ -135,7 +158,7 @@ Record the Python version, installed dependency versions, dataset record counts,
 - **Experimental dataset (`data/`):** Creative Commons Attribution 4.0 International (CC BY 4.0).
 - **Documentation:** Creative Commons Attribution 4.0 International (CC BY 4.0).
 
-See `LICENSING.md` for detailed terms and attribution instructions.
+The dataset and documentation licence and attribution information should be checked before reuse.
 
 ## Author
 
