@@ -1,47 +1,145 @@
-# Low-Clinker Binary and Ternary SCM Concrete: Experimental Dataset and Group-Validated
-NDT Analysis (`v1.2.0`)
-Reproducible experimental dataset and ordinary least squares (OLS) cross-validation
-pipeline evaluating compressive strength, split tensile strength, and rebound hammer
-index behavior across binary and ternary supplementary cementitious material (SCM)
-concrete mixes.
+# Low-Clinker Binary and Ternary SCM Concrete: Experimental Dataset and Group-Validated NDT Analysis
+
+**Development version:** v1.2.1  
+**Previous release:** v1.2.0
+
+A reproducible Python workflow for exploratory analysis and group-aware statistical modelling of experimental binary and ternary supplementary cementitious material (SCM) concrete data. The project evaluates compressive strength, split tensile strength, and rebound hammer index relationships.
+
 ## Repository Structure
+
 ```text
 low-clinker-concrete-ndt-analysis/
 ├── data/
-│ └── MTech_Thesis_Concrete_Master_Dataset.csv
+│   └── MTech_Thesis_Concrete_Master_Dataset.csv
 ├── figures/
-│ └── thesis_python_analysis.png
+│   └── thesis_python_analysis.png
 ├── src/
-│ └── analyze_scm_ndt_models.py
+│   └── analyze_scm_ndt_models.py
 ├── LICENSE
 ├── README.md
 └── requirements.txt
 ```
-## Installation & Execution
+
+## Installation and Execution
+
+Requirements: Python 3.10 or later.
+
+Install dependencies:
+
 ```bash
 pip install -r requirements.txt
+```
+
+Run the analysis from the repository root:
+
+```bash
 python src/analyze_scm_ndt_models.py
 ```
-Running `src/analyze_scm_ndt_models.py` validates the dataset schema, prints subgroup
-associations and 5-fold `GroupKFold` cross-validation metrics, and regenerates
-`figures/thesis_python_analysis.png`.
-## Dataset Screening & Measurement Units
-* **Master dataset:** `data/MTech_Thesis_Concrete_Master_Dataset.csv` (`366` raw records
-across `183` unique `Mix_ID` designs at 21-day and 28-day curing ages).
-* **Rebound hammer screening:** Rebound hammer readings are treated as a dimensionless
-surface-hardness index rather than direct `MPa` values. Seven implausible readings
-(`Rebound_Hammer_Value < 10`, flagged in `Data_Notes`) are screened to `NaN` while
-retaining valid mechanical test measurements, leaving `359` complete modeling records
-across `183` `Mix_ID` groups (`180` records across `180` `Mix_ID` groups in the 28-dayonly subset).
-* **Target-unit evaluation:** All regression models predict strength directly in `MPa`,
-and all error metrics (`CV R²`, `RMSE`, `MAE`) are computed in `MPa`—no raw rebound-index
-values are subtracted from `MPa` measurements.
-## Validation Methodology & Model Specifications
-* **Leak-free group splitting:** Models are evaluated via 5-fold `GroupKFold` grouped by
-`Mix_ID` so paired 21-day and 28-day observations from the same concrete mix never appear
-in both training and validation sets within a fold. Categorical SCM indicators
-(`SCM_1_Type`, `SCM_2_Type`) are one-hot encoded inside each training fold via a scikitlearn `Pipeline` and `ColumnTransformer`.
-* **Out-of-fold vs. full-sample reference model:** All reported cross-validation metrics
-(`CV R²`, `RMSE`, `MAE`) are calculated strictly from out-of-fold (`oof_preds`)
-predictions on held-out `Mix_ID` groups. A separate full-sample fit is retained solely as
-a reference model for coefficient inspection, not cross-validation scoring.
+
+The script checks for required dataset columns, screens implausible rebound hammer readings, performs five-fold group cross-validation, reports model evaluation metrics, and regenerates the diagnostic figure.
+
+## Dataset Description and Screening
+
+The master dataset contains 366 experimental records representing 183 unique concrete mixture designs (`Mix_ID`), with observations at 21 and 28 days of curing.
+
+Recorded variables include:
+
+- Mixture identification and type (binary or ternary).
+- Water-to-binder ratio and OPC/SCM proportions.
+- SCM types and replacement percentages.
+- Curing age and slump.
+- Compressive strength (MPa).
+- Split tensile strength (MPa).
+- Rebound hammer index.
+- Data notes.
+
+### Rebound Hammer Screening
+
+Rebound hammer readings below 10 are treated as implausible and replaced with missing values for modelling. The original mechanical strength measurements are retained.
+
+The current dataset is expected to yield 359 modelling records after screening. The 28-day subset is expected to contain 180 records. These counts should be checked against the exact dataset used for each release.
+
+Rebound hammer readings are dimensionless index values. They are not strength measurements in MPa.
+
+## Validation Methodology
+
+Five-fold `GroupKFold` cross-validation is used, with `Mix_ID` as the grouping variable.
+
+This prevents observations belonging to the same concrete mixture from appearing in both training and validation sets within a fold. It is particularly important because each mixture has measurements at multiple curing ages.
+
+Categorical SCM variables (`SCM_1_Type` and `SCM_2_Type`) are one-hot encoded using `OneHotEncoder` inside a scikit-learn `Pipeline` and `ColumnTransformer`. Consequently, categorical preprocessing is fitted separately within each training fold.
+
+All reported cross-validation metrics are calculated from out-of-fold predictions for held-out groups.
+
+## Model Specification
+
+### M1 — Rebound Hammer Calibration
+
+**Target:** Compressive strength (MPa).
+
+**Predictor:** Screened rebound hammer index only.
+
+Purpose: To evaluate the predictive relationship between rebound hammer readings and measured compressive strength.
+
+### M3 — Combined Strength and Mixture Model
+
+**Target:** Compressive strength (MPa).
+
+**Predictors:** Rebound hammer index, split tensile strength, SCM type indicators, and available numerical mixture and experimental variables.
+
+Purpose: To evaluate compressive strength prediction using combined non-destructive, mechanical-property, and mixture information.
+
+This is not a rebound-hammer-only model. Split tensile strength is obtained through a destructive mechanical test.
+
+### M4 — Split Tensile Strength Model
+
+**Target:** Split tensile strength (MPa).
+
+**Predictors:** Measured compressive strength, SCM type indicators, and available numerical mixture and experimental variables.
+
+Purpose: To examine the relationship between compressive and split tensile strength in the experimental dataset.
+
+Its predictive performance must not be interpreted as evidence of standalone non-destructive split tensile strength prediction.
+
+## Evaluation Metrics
+
+The models are evaluated using:
+
+- **R²:** Coefficient of determination calculated from out-of-fold predictions.
+- **RMSE:** Root mean squared prediction error, expressed in MPa.
+- **MAE:** Mean absolute prediction error, expressed in MPa.
+
+Metrics are calculated against measured strength values in MPa. Rebound hammer index values are never directly subtracted from strength measurements.
+
+Verified numerical results will be reported after reproducing the exact tagged release in a clean environment.
+
+## Limitations
+
+- The analysis is based on a specific experimental dataset and should not be assumed to represent all concrete mixtures or construction conditions.
+- The models are exploratory statistical models, not universal design equations.
+- Rebound hammer readings are influenced by surface and testing conditions.
+- M3 requires split tensile strength measurements and therefore is not a standalone non-destructive prediction workflow.
+- M4 uses measured compressive strength as a predictor and is not an independent NDT model.
+- Cross-validation performance does not establish external validity. Independent experimental datasets are needed for broader validation.
+- The results must not be used directly for structural certification or safety-critical engineering decisions.
+
+## Reproducibility
+
+For reproducible results, use the tagged release and its corresponding dataset and source files.
+
+Record the Python version, installed dependency versions, dataset record counts, number of unique mixture groups, and cross-validation metrics when reproducing a release.
+
+## Licensing
+
+- **Source code (`src/`):** MIT License. See `LICENSE`.
+- **Experimental dataset (`data/`):** Creative Commons Attribution 4.0 International (CC BY 4.0).
+- **Documentation:** Creative Commons Attribution 4.0 International (CC BY 4.0).
+
+See `LICENSING.md` for detailed terms and attribution instructions.
+
+## Author
+
+Ritu Tomar
+
+Civil and Structural Engineering  
+Research interests: Sustainable concrete, supplementary cementitious materials, concrete durability, and non-destructive testing.
