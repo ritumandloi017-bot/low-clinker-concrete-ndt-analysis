@@ -36,7 +36,7 @@ The `environment-lock.txt` file records the exact Python package versions used f
 
 ## Installation and Execution
 
-**Requirements:** Python 3.10 or later.
+**Tested environment:** Python 3.15.2. Other Python versions have not yet been independently verified.
 
 Clone or download the repository and open a terminal in its root directory.
 
