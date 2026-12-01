@@ -166,12 +166,12 @@ M4 does not use rebound hammer readings as a predictor. Its performance must not
 
 The following results were reproduced locally on 30 November 2026 using the development analysis script and the corresponding experimental dataset.
 
-| Model | Records (n) | Mix groups | CV R² | RMSE (MPa) | MAE (MPa) |
-|---|---:|---:|---:|---:|---:|
-| M1 – Rebound hammer only | 359 | 183 | 0.018 | 3.247 | 2.605 |
-| M3 – Combined model | 359 | 183 | 0.527 | 2.253 | 1.739 |
-| M3 – 28-day only | 180 | 180 | 0.309 | 2.286 | 1.758 |
-| M4 – Split tensile model | 366 | 183 | 0.967 | 0.363 | 0.281 |
+| **Model**                | **Records (n)** | **Mix groups** | **CV R²** | **RMSE (MPa)** | **MAE (MPa)** |
+| ------------------------ | --------------- | -------------- | --------- | -------------- | ------------- |
+| M1 – Rebound hammer only | 359             | 183            | 0.015     | 3.252          | 2.609         |
+| M3 – Combined model      | 359             | 183            | 0.548     | 2.204          | 1.697         |
+| M3 – 28-day only         | 180             | 180            | 0.309     | 2.286          | 1.758         |
+| M4 – Split tensile model | 366             | 183            | 0.967     | 0.363          | 0.281         |
 
 ## Interpretation of Results
 
