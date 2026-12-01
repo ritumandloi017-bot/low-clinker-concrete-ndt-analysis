@@ -14,20 +14,25 @@ low-clinker-concrete-ndt-analysis/
 ├── data/
 │   └── MTech_Thesis_Concrete_Master_Dataset.csv
 ├── figures/
+│   ├── Gemini_Generated_Image_fzu8gzfzu8gzfzu8.png
 │   └── thesis_python_analysis.png
 ├── src/
 │   └── analyze_scm_ndt_models.py
+├── environment-lock.txt
 ├── LICENSE
+├── model_evaluation_results.csv
 ├── README.md
 └── requirements.txt
 ```
 
-The analysis also generates the following files when the script is executed:
+The repository contains the experimental dataset, analysis script, diagnostic figures, model evaluation results, and dependency specifications.
+
+The analysis script can regenerate the following outputs when executed:
 
 - `model_evaluation_results.csv` — numerical model evaluation results, saved in the repository root.
 - `figures/thesis_python_analysis.png` — diagnostic scatter plots.
 
-The generated results CSV is not necessarily included in the repository until it is uploaded and committed.
+The `environment-lock.txt` file records the exact Python package versions used for the development analysis, while `requirements.txt` specifies the minimum dependency versions.
 
 ## Installation and Execution
 
