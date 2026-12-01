@@ -24,6 +24,7 @@ def validate_dataset(df: pd.DataFrame) -> None:
     required_cols = [
         "Mix_ID",
         "Curing_Age_Days",
+        "WB_Ratio",
         "Compressive_Strength_MPa",
         "Split_Tensile_Strength_MPa",
         "Rebound_Hammer_Value",
@@ -49,7 +50,7 @@ def evaluate_group_cv(
     cat_cols: list[str],
     target_col: str,
     n_splits: int = 5,
-) -> dict[str, float]:
+) -> dict[str, object]:
 
     if df.empty:
         raise ValueError(
@@ -140,6 +141,8 @@ def evaluate_group_cv(
         "cv_r2": cv_r2,
         "rmse": rmse,
         "mae": mae,
+        "y_true": y,
+        "oof_preds": oof_preds,
     }
 
 
@@ -190,7 +193,6 @@ def main() -> None:
     ]
 
     # M1: Rebound hammer only.
-    # Requires valid rebound hammer and compressive strength.
     m1_df = df.dropna(
         subset=[
             "Rebound_Hammer_Clean",
@@ -199,8 +201,6 @@ def main() -> None:
     ).copy()
 
     # M3: Combined model.
-    # Requires valid rebound hammer, compressive strength,
-    # and split tensile strength.
     m3_df = df.dropna(
         subset=[
             "Rebound_Hammer_Clean",
@@ -210,7 +210,6 @@ def main() -> None:
     ).copy()
 
     # M4: Split tensile strength model.
-    # Rebound hammer readings are not predictors.
     m4_df = df.dropna(
         subset=[
             "Compressive_Strength_MPa",
@@ -229,8 +228,7 @@ def main() -> None:
     )
 
     # M3: Rebound hammer + split tensile strength
-    # + SCM categories + mix-design variables
-    # -> compressive strength.
+    # + SCM categories + mix-design variables.
     m3_res = evaluate_group_cv(
         m3_df,
         feature_cols=[
@@ -350,55 +348,109 @@ def main() -> None:
         f"\nModel evaluation results saved to: {RESULTS_PATH}"
     )
 
-    # Generate figures.
+    # Generate four-panel diagnostic figure.
     FIGURE_PATH.parent.mkdir(
         parents=True,
         exist_ok=True,
     )
 
-    fig, axes = plt.subplots(
-        1,
-        2,
-        figsize=(11, 4.5),
+    df_28_plot = df[
+        df["Curing_Age_Days"] == 28
+    ].dropna(
+        subset=[
+            "WB_Ratio",
+            "Compressive_Strength_MPa",
+            "Split_Tensile_Strength_MPa",
+        ]
+    ).copy()
+
+    comp_by_wb = (
+        df_28_plot
+        .groupby("WB_Ratio")["Compressive_Strength_MPa"]
+        .mean()
+        .sort_index()
     )
 
-    axes[0].scatter(
+    tensile_by_wb = (
+        df_28_plot
+        .groupby("WB_Ratio")["Split_Tensile_Strength_MPa"]
+        .mean()
+        .sort_index()
+    )
+
+    fig, axes = plt.subplots(
+        2,
+        2,
+        figsize=(12, 9),
+    )
+
+    # Panel 1: 28-day mean compressive strength by w/b ratio.
+    axes[0, 0].bar(
+        comp_by_wb.index.astype(str),
+        comp_by_wb.values,
+    )
+
+    axes[0, 0].set_title(
+        "28-Day Mean Compressive Strength by w/b Ratio"
+    )
+    axes[0, 0].set_xlabel("Water-to-Binder Ratio")
+    axes[0, 0].set_ylabel("Mean Compressive Strength (MPa)")
+
+    # Panel 2: 28-day mean split tensile strength by w/b ratio.
+    axes[0, 1].bar(
+        tensile_by_wb.index.astype(str),
+        tensile_by_wb.values,
+    )
+
+    axes[0, 1].set_title(
+        "28-Day Mean Split Tensile Strength by w/b Ratio"
+    )
+    axes[0, 1].set_xlabel("Water-to-Binder Ratio")
+    axes[0, 1].set_ylabel("Mean Split Tensile Strength (MPa)")
+
+    # Panel 3: Rebound hammer versus compressive strength.
+    axes[1, 0].scatter(
         m1_df["Rebound_Hammer_Clean"],
         m1_df["Compressive_Strength_MPa"],
         alpha=0.65,
         edgecolor="none",
     )
 
-    axes[0].set_title(
-        "Rebound Hammer Index vs. Compressive Strength"
+    axes[1, 0].set_title(
+        "Compressive Strength (MPa) vs. Rebound Hammer Index"
     )
+    axes[1, 0].set_xlabel("Screened Rebound Hammer Index")
+    axes[1, 0].set_ylabel("Compressive Strength (MPa)")
 
-    axes[0].set_xlabel(
-        "Screened Rebound Hammer Index"
-    )
-
-    axes[0].set_ylabel(
-        "Compressive Strength (MPa)"
-    )
-
-    axes[1].scatter(
-        m4_df["Compressive_Strength_MPa"],
-        m4_df["Split_Tensile_Strength_MPa"],
+    # Panel 4: Actual versus out-of-fold predicted M3 strength.
+    axes[1, 1].scatter(
+        m3_res["y_true"],
+        m3_res["oof_preds"],
         alpha=0.65,
         edgecolor="none",
     )
 
-    axes[1].set_title(
-        "Compressive vs. Split Tensile Strength"
+    lower = min(
+        np.min(m3_res["y_true"]),
+        np.min(m3_res["oof_preds"]),
+    )
+    upper = max(
+        np.max(m3_res["y_true"]),
+        np.max(m3_res["oof_preds"]),
     )
 
-    axes[1].set_xlabel(
-        "Compressive Strength (MPa)"
+    axes[1, 1].plot(
+        [lower, upper],
+        [lower, upper],
+        linestyle="--",
     )
 
-    axes[1].set_ylabel(
-        "Split Tensile Strength (MPa)"
+    axes[1, 1].set_title(
+        f"Model 3 (GroupKFold CV): R2 = {m3_res['cv_r2']:.3f}, "
+        f"RMSE = {m3_res['rmse']:.2f} MPa"
     )
+    axes[1, 1].set_xlabel("Actual Compressive Strength (MPa)")
+    axes[1, 1].set_ylabel("Predicted Compressive Strength (MPa)")
 
     fig.tight_layout()
 
