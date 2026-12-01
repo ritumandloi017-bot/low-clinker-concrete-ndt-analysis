@@ -211,11 +211,13 @@ The generated files can be reproduced from the supplied dataset, analysis script
 
 ## Reproducibility
 
-The analysis was executed locally on 30 November 2026 using the development version of the script and the corresponding experimental dataset.
+The analysis was executed locally on 30 November 2026 using Python 3.15.2, the development version of the analysis script and the corresponding experimental dataset.
 
 The reported metrics are development-stage results for v1.2.1; they are not results from the previously published v1.2.0 release.
 
 The script uses fixed analysis procedures and group-aware cross-validation to support reproducibility.
+
+The exact package versions used for the analysis are documented in `environment-lock.txt`. The generated evaluation metrics are provided in `model_evaluation_results.csv`.
 
 ## License
 
