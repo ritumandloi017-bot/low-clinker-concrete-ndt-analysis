@@ -205,7 +205,7 @@ The generated files can be reproduced from the supplied dataset, analysis script
 - M1 evaluates rebound hammer index as the sole predictor; its performance should not be generalised beyond this dataset.
 - M3 uses destructive split tensile strength as an input and is therefore not a standalone NDT prediction model.
 - M4 uses measured compressive strength as an input and is not a standalone NDT prediction model.
-- The SCM percentage variables (`SCM_1_pct`, `SCM_2_pct` and `Total_SCM_pct`) are mathematically related. Their simultaneous use may introduce multicollinearity, so individual predictor effects and coefficient-based interpretations should be treated with caution.
+- The SCM percentage variables (`SCM_1_pct`, `SCM_2_pct` and `Total_SCM_pct`) are mathematically related. Including them simultaneously may introduce multicollinearity and affect model interpretation. Therefore, individual predictor effects should be interpreted with caution.
 - Further validation using independent datasets and experimental programmes is necessary.
 - The reported results should be interpreted within the scope of the available experimental observations and selected predictors.
 
