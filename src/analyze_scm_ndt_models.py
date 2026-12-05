@@ -171,6 +171,41 @@ def validate_dataset(df: pd.DataFrame) -> None:
             "Binary records must have no second SCM and SCM_2_pct equal to zero."
         )
 
+    no_scm = {"none", "nan", ""}
+    scm1_type = df["SCM_1_Type"].astype(str).str.strip().str.lower()
+    scm2_type = df["SCM_2_Type"].astype(str).str.strip().str.lower()
+    binary = df["Mix_Type"].eq("Binary")
+    ternary = df["Mix_Type"].eq("Ternary")
+
+    if (
+        scm1_type.isin(no_scm).any()
+        or df["SCM_1_pct"].le(0).any()
+    ):
+        raise ValueError("Every record must identify a positive first SCM.")
+
+    if (
+        scm2_type.loc[ternary].isin(no_scm).any()
+        or df.loc[ternary, "SCM_2_pct"].le(0).any()
+    ):
+        raise ValueError(
+            "Ternary records must identify a positive second SCM."
+        )
+
+    if (
+        scm2_type.loc[binary].isin(no_scm).eq(False).any()
+        or df.loc[binary, "SCM_2_pct"].abs().gt(0.01).any()
+    ):
+        raise ValueError(
+            "Binary records must contain exactly one SCM; the second SCM "
+            "must be absent and its percentage must be zero."
+        )
+
+    if (
+        scm1_type.loc[ternary].to_numpy()
+        == scm2_type.loc[ternary].to_numpy()
+    ).any():
+        raise ValueError("Ternary records must use two distinct SCM types.")
+
     if df["Mix_ID"].nunique() < 2:
         raise ValueError("At least two unique Mix_ID groups are required.")
 
