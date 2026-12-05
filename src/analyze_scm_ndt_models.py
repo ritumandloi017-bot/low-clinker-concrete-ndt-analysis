@@ -373,7 +373,8 @@ def main() -> None:
         .astype(str)
     )
 
-    # Identify numerical mix-design variables.
+    # Identify numerical context variables. This includes curing age,
+    # mixture proportions and measured slump; it is not design-only input.
     numeric_candidates = [
         c
         for c in df.select_dtypes(include=[np.number]).columns
@@ -384,7 +385,7 @@ def main() -> None:
         }
     ]
 
-    mix_num_cols = [
+    numeric_context_cols = [
         c
         for c in numeric_candidates
         if c != "Rebound_Hammer_Clean"
@@ -434,7 +435,7 @@ def main() -> None:
             "Split_Tensile_Strength_MPa",
             "SCM_1_Type",
             "SCM_2_Type",
-        ] + mix_num_cols,
+        ] + numeric_context_cols,
         cat_cols=[
             "SCM_1_Type",
             "SCM_2_Type",
@@ -450,7 +451,7 @@ def main() -> None:
             "Compressive_Strength_MPa",
             "SCM_1_Type",
             "SCM_2_Type",
-        ] + mix_num_cols,
+        ] + numeric_context_cols,
         cat_cols=[
             "SCM_1_Type",
             "SCM_2_Type",
@@ -470,7 +471,7 @@ def main() -> None:
             "Split_Tensile_Strength_MPa",
             "SCM_1_Type",
             "SCM_2_Type",
-        ] + mix_num_cols,
+        ] + numeric_context_cols,
         cat_cols=[
             "SCM_1_Type",
             "SCM_2_Type",
