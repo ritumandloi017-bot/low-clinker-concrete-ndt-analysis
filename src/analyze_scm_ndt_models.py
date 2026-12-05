@@ -269,7 +269,20 @@ def evaluate_group_cv(
         remainder="drop",
     )
 
+    validation_counts = np.zeros(len(df), dtype=int)
+
     for train_idx, val_idx in gkf.split(X, y, groups=groups):
+
+        train_groups = set(groups[train_idx])
+        validation_groups = set(groups[val_idx])
+        overlap = train_groups.intersection(validation_groups)
+        if overlap:
+            raise RuntimeError(
+                "Group leakage detected: Mix_ID values occur in both "
+                f"training and validation folds: {sorted(overlap)[:10]}"
+            )
+
+        validation_counts[val_idx] += 1
 
         model = Pipeline(
             steps=[
@@ -285,6 +298,17 @@ def evaluate_group_cv(
 
         oof_preds[val_idx] = model.predict(
             X.iloc[val_idx]
+        )
+
+    if not np.all(validation_counts == 1):
+        raise RuntimeError(
+            "GroupKFold did not assign every row to exactly one "
+            "out-of-fold validation set."
+        )
+
+    if not np.isfinite(oof_preds).all():
+        raise RuntimeError(
+            "Out-of-fold predictions contain missing or non-finite values."
         )
 
     rmse = float(
