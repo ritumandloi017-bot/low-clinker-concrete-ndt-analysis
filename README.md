@@ -30,7 +30,7 @@ The repository contains the experimental dataset, analysis script, diagnostic fi
 The analysis script can regenerate the following outputs when executed:
 
 - `model_evaluation_results.csv` — numerical model evaluation results, saved in the repository root.
-- `figures/thesis_python_analysis.png` — diagnostic scatter plots.
+- `figures/thesis_python_analysis.png` — a four-panel diagnostic figure containing two bar charts (28-day mean strengths by water-to-binder ratio) and two scatter plots (rebound hammer versus compressive strength; actual versus out-of-fold predicted compressive strength).
 
 The `environment-lock.txt` file records the pinned package versions used for the development analysis. The `requirements.txt` file provides flexible minimum dependency versions and may install newer packages, so it is not intended to reproduce the exact recorded environment.
 
