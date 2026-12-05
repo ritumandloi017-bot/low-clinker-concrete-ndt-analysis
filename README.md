@@ -241,6 +241,17 @@ The script uses fixed analysis procedures and group-aware cross-validation to su
 
 The exact package versions used for the analysis are documented in `environment-lock.txt`. The generated evaluation metrics are provided in `model_evaluation_results.csv`.
 
+## Citation
+
+To cite the archived **v1.2.1** software release (published 1 December 2026):
+
+> Mandloi (Tomar), R. (2026). *Reproducible SCM Concrete & NDT Analysis (v1.2.1)* [Software]. Zenodo. https://doi.org/10.5281/zenodo.24717883
+
+- Version DOI: [10.5281/zenodo.24717883](https://doi.org/10.5281/zenodo.24717883)
+- Concept DOI (all versions): [10.5281/zenodo.24672629](https://doi.org/10.5281/zenodo.24672629)
+
+The DOI above identifies the published v1.2.1 archive; it does not identify the later, unpublished audit updates currently on the `main` branch.
+
 ## License
 
 - **Source code:** MIT License, as specified in the repository's `LICENSE` file.
