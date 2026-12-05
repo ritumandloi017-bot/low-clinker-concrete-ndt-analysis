@@ -19,6 +19,10 @@ DATA_PATH = ROOT / "data" / "MTech_Thesis_Concrete_Master_Dataset.csv"
 FIGURE_PATH = ROOT / "figures" / "thesis_python_analysis.png"
 RESULTS_PATH = ROOT / "model_evaluation_results.csv"
 
+# Analysis-only screening rule. It does not establish that a raw reading is
+# experimentally invalid; the original Rebound_Hammer_Value is never changed.
+REBOUND_SCREENING_THRESHOLD = 10.0
+
 
 def validate_dataset(df: pd.DataFrame) -> None:
     """Validate dataset structure without changing experimental observations.
@@ -281,12 +285,20 @@ def main() -> None:
 
     df = raw_df.copy()
 
-    # Screen implausibly low rebound hammer readings.
+    # Apply the documented analysis-only screening rule.
+    # Values below the threshold remain intact in Rebound_Hammer_Value.
     df["Rebound_Hammer_Clean"] = df[
         "Rebound_Hammer_Value"
     ].where(
-        df["Rebound_Hammer_Value"] >= 10,
+        df["Rebound_Hammer_Value"] >= REBOUND_SCREENING_THRESHOLD,
         np.nan,
+    )
+    screened_count = int(df["Rebound_Hammer_Clean"].isna().sum())
+    print(
+        "Rebound screening: "
+        f"{screened_count} of {len(df)} records below "
+        f"{REBOUND_SCREENING_THRESHOLD:g} were excluded from models using "
+        "the cleaned rebound feature; raw readings are preserved."
     )
 
     # Treat missing SCM categories as no SCM entry.
