@@ -181,8 +181,13 @@ def validate_dataset(df: pd.DataFrame) -> None:
         )
 
     if (
-        scm2_type.loc[binary].isin(no_scm).eq(False).any()
-        or df.loc[binary, "SCM_2_pct"].abs().gt(0.01).any()
+        not scm2_type.loc[binary].isin(no_scm).all()
+        or not np.isclose(
+            df.loc[binary, "SCM_2_pct"].to_numpy(dtype=float),
+            0.0,
+            atol=0.01,
+            rtol=0.0,
+        ).all()
     ):
         raise ValueError(
             "Binary records must contain exactly one SCM; the second SCM "
