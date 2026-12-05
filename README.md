@@ -115,6 +115,18 @@ Separate datasets are constructed according to the variables required by each mo
 
 This model-specific filtering avoids unnecessarily excluding observations from models that do not use rebound hammer readings.
 
+## Thesis-to-Dataset Traceability and Unresolved Differences
+
+The CSV is a published analysis dataset, but it should not be described as a fully verified transcription of every experimental programme detail in the thesis. The following documentary differences remain unresolved:
+
+- **Binary mix designs:** The thesis describes six binary SCM groups, including Alccofine-only mixes, with material-specific replacement schedules. The CSV contains five binary categories and does not contain an Alccofine-only binary category; its recorded replacement levels do not match all the schedules stated in the thesis.
+- **Ternary mix designs:** The thesis describes four fly-ash-based combinations (fly ash with Alccofine, silica fume, metakaolin or marble powder). The CSV records five Alccofine-based combinations, including combinations with rice husk ash, and therefore does not match the thesis's four stated groups.
+- **Slump:** The thesis describes a 60–90 mm target range. In the CSV, 120 of the 183 unique mix designs have recorded slump values outside that range. These values are retained; being outside a stated target does not by itself prove that a measurement is erroneous.
+- **Specimen and replicate traceability:** The thesis contains internally inconsistent specimen totals. The CSV has 366 age-specific records for 183 mix IDs, but it does not provide individual specimen IDs or the underlying replicate readings needed to verify the stated averaging procedure.
+- **Strength and rebound readings:** The CSV values cannot be independently reconciled with original laboratory records as part of this release audit. The thesis is used as the documentary comparison source; no separate original laboratory workbook was available for verification.
+
+These differences must not be silently corrected by changing experimental values or by treating the CSV as proof of the thesis's original laboratory records. The Python workflow validates dataset structure and performs statistical analysis; it does not resolve experimental provenance or establish which conflicting documentary account is correct. Independent laboratory records are required to settle those questions.
+
 ## Validation Methodology
 
 Five-fold `GroupKFold` cross-validation is used, with `Mix_ID` as the grouping variable.
