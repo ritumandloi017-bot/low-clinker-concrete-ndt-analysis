@@ -140,11 +140,11 @@ All reported cross-validation metrics are calculated from pooled out-of-fold pre
 - Screened rebound hammer index.
 - Measured split tensile strength.
 - SCM type indicators.
-- Available numerical mixture and experimental variables.
+- Numerical context variables: curing age, water-to-binder ratio, OPC percentage, SCM percentages, total SCM percentage and measured slump.
 
-**Purpose:** To evaluate compressive strength prediction using combined non-destructive, mechanical-property and mixture information.
+**Purpose:** To examine compressive-strength estimation using combined rebound, destructive mechanical-test and mixture/experimental information.
 
-This is not a rebound-hammer-only model. Split tensile strength is obtained through a destructive mechanical test.
+This is not a rebound-hammer-only model. Split tensile strength is obtained through a destructive mechanical test, and measured slump is also an input. The result must not be presented as a standalone NDT prediction.
 
 ### M3 — 28-Day Subset
 
@@ -160,11 +160,11 @@ The predictor and target definitions remain the same as the full M3 model.
 
 - Measured compressive strength.
 - SCM type indicators.
-- Available numerical mixture and experimental variables.
+- Numerical context variables: curing age, water-to-binder ratio, OPC percentage, SCM percentages, total SCM percentage and measured slump.
 
-**Purpose:** To examine the relationship between compressive and split tensile strength in the experimental dataset.
+**Purpose:** To examine the relationship between measured compressive and split tensile strength using mixture and experimental context.
 
-M4 does not use rebound hammer readings as a predictor. Its performance must not be interpreted as evidence of standalone non-destructive split tensile strength prediction.
+M4 does not use rebound hammer readings as a predictor. It uses measured compressive strength and measured slump; its performance must not be interpreted as evidence of standalone non-destructive split tensile strength prediction.
 
 ## Model Evaluation Results
 
