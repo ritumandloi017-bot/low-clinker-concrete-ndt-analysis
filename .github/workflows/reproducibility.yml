@@ -1,0 +1,49 @@
+name: Reproducibility check
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run-analysis:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up recorded Python version
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.15.2"
+
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r environment-lock.txt
+
+      - name: Run analysis
+        run: python -u src/analyze_scm_ndt_models.py
+
+      - name: Verify generated outputs
+        run: |
+          test -s model_evaluation_results.csv
+          test -s figures/thesis_python_analysis.png
+          python - <<'PY'
+          import pandas as pd
+          results = pd.read_csv("model_evaluation_results.csv")
+          assert len(results) == 4, f"Expected 4 model rows, got {len(results)}"
+          assert results[["Group_CV_R2", "RMSE_MPa", "MAE_MPa"]].notna().all().all()
+          print(results.to_string(index=False))
+          PY
+
+      - name: Upload generated analysis outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: analysis-outputs
+          path: |
+            model_evaluation_results.csv
+            figures/thesis_python_analysis.png
