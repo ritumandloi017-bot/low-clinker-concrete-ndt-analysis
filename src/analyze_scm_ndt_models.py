@@ -159,7 +159,7 @@ def validate_dataset(df: pd.DataFrame) -> None:
     binary = df["Mix_Type"].eq("Binary")
     if (
         df.loc[binary, "SCM_2_pct"].abs().gt(0.01).any()
-        or ~df.loc[binary, "SCM_2_Type"].astype(str).str.strip().str.lower().isin(
+        or not df.loc[binary, "SCM_2_Type"].astype(str).str.strip().str.lower().isin(
             {"none", "nan", ""}
         ).all()
     ):
