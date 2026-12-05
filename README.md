@@ -1,7 +1,7 @@
 # Low-Clinker Binary and Ternary SCM Concrete: Experimental Dataset and Group-Validated NDT Analysis
 
-**Current development:** `v1.2.1` (in progress on `main`)  
-**Previous published release:** `v1.2.0`
+**Latest published release:** `v1.2.1` (1 December 2026)  
+**Current development:** post-release audit updates on `main`; these changes are not yet part of a new published release.
 
 A reproducible Python workflow for exploratory analysis and group-aware statistical modelling of experimental binary and ternary supplementary cementitious material (SCM) concrete data.
 
