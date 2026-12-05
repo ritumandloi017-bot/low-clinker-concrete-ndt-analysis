@@ -21,24 +21,151 @@ RESULTS_PATH = ROOT / "model_evaluation_results.csv"
 
 
 def validate_dataset(df: pd.DataFrame) -> None:
+    """Validate dataset structure without changing experimental observations.
+
+    Scientific ranges that conflict with the thesis (for example, slump and
+    rebound readings) are deliberately not used as rejection criteria here.
+    """
     required_cols = [
         "Mix_ID",
-        "Curing_Age_Days",
+        "Mix_Type",
         "WB_Ratio",
+        "OPC_pct",
+        "SCM_1_Type",
+        "SCM_1_pct",
+        "SCM_2_Type",
+        "SCM_2_pct",
+        "Total_SCM_pct",
+        "Curing_Age_Days",
+        "Slump_mm",
         "Compressive_Strength_MPa",
         "Split_Tensile_Strength_MPa",
         "Rebound_Hammer_Value",
-        "SCM_1_Type",
-        "SCM_2_Type",
+        "Data_Notes",
     ]
 
     missing = [col for col in required_cols if col not in df.columns]
-
     if missing:
         raise ValueError(f"Missing required columns: {missing}")
 
-    if df["Mix_ID"].isna().any():
-        raise ValueError("Mix_ID contains missing values.")
+    if df.empty:
+        raise ValueError("Dataset contains no records.")
+
+    if df["Mix_ID"].isna().any() or df["Mix_ID"].astype(str).str.strip().eq("").any():
+        raise ValueError("Mix_ID contains missing or blank values.")
+
+    if df["Mix_Type"].isna().any():
+        raise ValueError("Mix_Type contains missing values.")
+
+    allowed_mix_types = {"Binary", "Ternary"}
+    observed_mix_types = set(df["Mix_Type"].astype(str).unique())
+    unexpected_mix_types = observed_mix_types - allowed_mix_types
+    if unexpected_mix_types:
+        raise ValueError(
+            f"Unexpected Mix_Type values: {sorted(unexpected_mix_types)}"
+        )
+
+    numeric_cols = [
+        "WB_Ratio",
+        "OPC_pct",
+        "SCM_1_pct",
+        "SCM_2_pct",
+        "Total_SCM_pct",
+        "Curing_Age_Days",
+        "Slump_mm",
+        "Compressive_Strength_MPa",
+        "Split_Tensile_Strength_MPa",
+        "Rebound_Hammer_Value",
+    ]
+    for col in numeric_cols:
+        converted = pd.to_numeric(df[col], errors="coerce")
+        if converted.isna().any():
+            raise ValueError(f"{col} contains missing or non-numeric values.")
+        if not np.isfinite(converted.to_numpy(dtype=float)).all():
+            raise ValueError(f"{col} contains non-finite values.")
+
+    if (df["WB_Ratio"] < 0.30).any() or (df["WB_Ratio"] > 0.50).any():
+        raise ValueError("WB_Ratio contains values outside the thesis's 0.30–0.50 range.")
+
+    if not df["Curing_Age_Days"].isin([21, 28]).all():
+        raise ValueError("Curing_Age_Days contains values other than 21 or 28.")
+
+    if df.duplicated(subset=["Mix_ID", "Curing_Age_Days"]).any():
+        duplicates = df.loc[
+            df.duplicated(subset=["Mix_ID", "Curing_Age_Days"], keep=False),
+            ["Mix_ID", "Curing_Age_Days"],
+        ]
+        raise ValueError(
+            "Duplicate Mix_ID/curing-age records found: "
+            f"{duplicates.to_dict(orient='records')[:10]}"
+        )
+
+    ages_per_mix = df.groupby("Mix_ID")["Curing_Age_Days"].agg(list)
+    invalid_age_pairs = ages_per_mix[
+        ages_per_mix.apply(lambda ages: sorted(ages) != [21, 28])
+    ]
+    if not invalid_age_pairs.empty:
+        raise ValueError(
+            "Each Mix_ID must have exactly one 21-day and one 28-day record. "
+            f"Problem mixes: {invalid_age_pairs.index.tolist()[:10]}"
+        )
+
+    mix_design_cols = [
+        "Mix_Type",
+        "WB_Ratio",
+        "OPC_pct",
+        "SCM_1_Type",
+        "SCM_1_pct",
+        "SCM_2_Type",
+        "SCM_2_pct",
+        "Total_SCM_pct",
+    ]
+    inconsistent_design = (
+        df.groupby("Mix_ID")[mix_design_cols]
+        .nunique(dropna=False)
+        .gt(1)
+        .any(axis=1)
+    )
+    if inconsistent_design.any():
+        raise ValueError(
+            "Mix-design fields differ between curing-age records for Mix_ID(s): "
+            f"{inconsistent_design[inconsistent_design].index.tolist()[:10]}"
+        )
+
+    percentages = df[
+        ["OPC_pct", "SCM_1_pct", "SCM_2_pct", "Total_SCM_pct"]
+    ]
+    if ((percentages < 0) | (percentages > 100)).any().any():
+        raise ValueError("SCM/OPC percentages must be between 0 and 100.")
+
+    if not np.allclose(
+        df["OPC_pct"] + df["Total_SCM_pct"],
+        100.0,
+        atol=0.01,
+        rtol=0.0,
+    ):
+        raise ValueError("OPC_pct + Total_SCM_pct does not equal 100% for every record.")
+
+    if not np.allclose(
+        df["SCM_1_pct"] + df["SCM_2_pct"],
+        df["Total_SCM_pct"],
+        atol=0.01,
+        rtol=0.0,
+    ):
+        raise ValueError(
+            "SCM_1_pct + SCM_2_pct does not equal Total_SCM_pct for every record."
+        )
+
+    binary = df["Mix_Type"].eq("Binary")
+    if (
+        df.loc[binary, "SCM_2_pct"].abs().gt(0.01).any()
+        or ~df.loc[binary, "SCM_2_Type"].astype(str).str.strip().str.lower().isin(
+            {"none", "nan", ""}
+        ).all()
+    ):
+        raise ValueError(
+            "Binary records must have no second SCM and SCM_2_pct equal to zero."
+        )
 
     if df["Mix_ID"].nunique() < 2:
         raise ValueError("At least two unique Mix_ID groups are required.")
