@@ -180,8 +180,17 @@ def validate_dataset(df: pd.DataFrame) -> None:
             "Ternary records must identify a positive second SCM."
         )
 
+    binary_scm2_type = df.loc[binary, "SCM_2_Type"]
+    binary_scm2_type_text = (
+        binary_scm2_type.astype("string").str.strip().str.casefold()
+    )
+    binary_has_no_second_type = (
+        binary_scm2_type.isna()
+        | binary_scm2_type_text.eq("none").fillna(False)
+    ).all()
+
     if (
-        not scm2_type.loc[binary].isin(no_scm).all()
+        not binary_has_no_second_type
         or not np.isclose(
             df.loc[binary, "SCM_2_pct"].to_numpy(dtype=float),
             0.0,
