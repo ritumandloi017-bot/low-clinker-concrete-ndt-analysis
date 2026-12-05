@@ -204,7 +204,7 @@ These results represent group-aware cross-validation within the experimental dat
 Running the analysis script generates:
 
 - `model_evaluation_results.csv` — model evaluation metrics.
-- `figures/thesis_python_analysis.png` — diagnostic scatter plots.
+- `figures/thesis_python_analysis.png` — a four-panel diagnostic figure with two bar charts and two scatter plots.
 
 The generated files can be reproduced from the supplied dataset, analysis script and listed dependencies.
 
