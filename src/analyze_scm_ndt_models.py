@@ -160,17 +160,6 @@ def validate_dataset(df: pd.DataFrame) -> None:
             "SCM_1_pct + SCM_2_pct does not equal Total_SCM_pct for every record."
         )
 
-    binary = df["Mix_Type"].eq("Binary")
-    if (
-        df.loc[binary, "SCM_2_pct"].abs().gt(0.01).any()
-        or not df.loc[binary, "SCM_2_Type"].astype(str).str.strip().str.lower().isin(
-            {"none", "nan", ""}
-        ).all()
-    ):
-        raise ValueError(
-            "Binary records must have no second SCM and SCM_2_pct equal to zero."
-        )
-
     no_scm = {"none", "nan", ""}
     scm1_type = df["SCM_1_Type"].astype(str).str.strip().str.lower()
     scm2_type = df["SCM_2_Type"].astype(str).str.strip().str.lower()
