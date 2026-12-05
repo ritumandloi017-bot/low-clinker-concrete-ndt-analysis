@@ -32,26 +32,36 @@ The analysis script can regenerate the following outputs when executed:
 - `model_evaluation_results.csv` — numerical model evaluation results, saved in the repository root.
 - `figures/thesis_python_analysis.png` — diagnostic scatter plots.
 
-The `environment-lock.txt` file records the exact Python package versions used for the development analysis, while `requirements.txt` specifies the minimum dependency versions.
+The `environment-lock.txt` file records the pinned package versions used for the development analysis. The `requirements.txt` file provides flexible minimum dependency versions and may install newer packages, so it is not intended to reproduce the exact recorded environment.
 
 ## Installation and Execution
 
-**Tested environment:** Python 3.15.2. Other Python versions have not yet been independently verified.
+**Recorded analysis environment:** Python 3.15.2 with the package versions listed in `environment-lock.txt`. Other Python/package combinations have not yet been independently verified to reproduce identical metrics.
 
 Clone or download the repository and open a terminal in its root directory.
 
 ### Create and activate a virtual environment (Windows)
 
 ```bash
-py -m venv .venv
+py -3.15 -m venv .venv
 .venv\Scripts\activate
 ```
 
-### Install dependencies
+### Install the recorded package versions
+
+For the closest reproduction of the recorded analysis environment, install the pinned versions:
+
+```bash
+python -m pip install -r environment-lock.txt
+```
+
+For a flexible installation with minimum dependency versions instead, use:
 
 ```bash
 python -m pip install -r requirements.txt
 ```
+
+The flexible installation may resolve to different package versions and produce slightly different numerical results.
 
 ### Run the analysis
 
